@@ -12,5 +12,5 @@ static NSString *const kQualityKey = @"quality";
 }
 + (NSArray<NSString *> *)qualityTitles { return @[ @"Low", @"Normal", @"High" ]; }
 + (NSArray<NSString *> *)qualityDetails { return @[ @"96 kbps, saves data", @"160 kbps, balanced", @"320 kbps, best sound" ]; }
-+ (NSInteger)qualityKbps { return @[ @96, @160, @320 ][self.quality].integerValue; }
++ (NSInteger)qualityKbps { return [@[ @96, @160, @320 ][self.quality] integerValue]; }
 @end
