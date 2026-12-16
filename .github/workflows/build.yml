@@ -1,0 +1,41 @@
+name: Build Keystone for iPhone 5s (native, iOS 12+)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pick an Xcode that can target iOS 12
+        run: |
+          ls /Applications | grep -E '^Xcode' || true
+          for v in 16.4 16.3 16.2 16.1 16.0 15.4; do
+            if [ -d "/Applications/Xcode_$v.app" ]; then sudo xcode-select -s "/Applications/Xcode_$v.app"; break; fi
+          done
+          xcodebuild -version
+      - run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build (unsigned)
+        run: |
+          xcodebuild -project KeystoneLite.xcodeproj -scheme KeystoneLite -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            JIOSAAVN_DES_KEY="${{ secrets.JIOSAAVN_DES_KEY }}" build
+      - name: Package
+        run: |
+          rm -rf Payload && mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/KeystoneLite.app Payload/
+          zip -qr KeystoneLite.ipa Payload
+          vtool -show-build build/Build/Products/Release-iphoneos/KeystoneLite.app/KeystoneLite | grep -E "minos|platform" || true
+          ls -lh KeystoneLite.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Keystone-lite-ios-native
+          path: KeystoneLite.ipa
+          if-no-files-found: error
